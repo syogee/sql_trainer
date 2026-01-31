@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>{% block title %}SQL Practice{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+  <style>
+    :root{
+      --bg:#e2dbb5;
+      --panel:#ffffff;
+      --card:#faf6ef;
+      --text:#1a1a1a;
+      --muted:#5f6368;
+      --primary:#f97316;     /* Orange 500 */
+      --primary-700:#ea580c; /* Orange 600 */
+      --border:#eee4d7;
+      --th:#fff3e6;
+
+      --gap:16px;
+      --card-min:360px;
+      --radius:12px;
+    }
+
+    *{ box-sizing:border-box }
+    html,body{ height:100% }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      color:var(--text);
+      background: var(--bg);
+    }
+
+    .container{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Header */
+    .page-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+
+      background: linear-gradient(
+        135deg,
+        #eff6ff 0%,
+        #e0f2fe 50%,
+        #f8fafc 100%
+      );
+
+      border:1px solid #dbeafe;
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+
+      box-shadow:
+        0 8px 20px rgba(29,78,216,.08),
+        inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    .page-title{ margin:0; font-size: 20px; font-weight: 600; letter-spacing:.2px; }
+    .debug{
+      font-size:12px; color:var(--muted);
+    }
+
+    /* Cards & layout */
+    .panel{
+      background: var(--panel);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(0, 0, 0, 0.03);
+    }
+    .card{
+      background: var(--card);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.03);
+    }
+
+    .section-title{ margin: 12px 0 8px 0; font-size:16px; font-weight:600; }
+
+    /* Buttons */
+    .btn{
+      display:inline-flex; align-items:center; gap:6px;
+      border:1px solid var(--border);
+      color: var(--text);
+      background:#ffffff;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      transition: box-shadow .15s ease, transform .15s ease;
+      box-shadow: 0 1px 2px rgba(16,24,40,.06);
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: 0 4px 10px rgba(16,24,40,.12); }
+    .btn-primary{
+      background: linear-gradient(180deg, var(--primary), var(--primary-700));
+      color:#fff;
+      border-color: transparent;
+    }
+
+    /* Inputs */
+    label{ display:block; margin: 10px 0 6px; font-size: 13px; color: var(--muted); }
+    textarea{
+      width:100%; min-height: 180px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #ffffff;
+      border:1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px;
+      outline:none;
+      box-shadow: inset 0 1px 0 rgba(16,24,40,.04);
+    }
+
+    /* Tables layout */
+    .tables-grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
+      gap: var(--gap);
+      align-items:start;
+    }
+    .table-card h4{
+      margin:0 0 8px 0;
+      font-size: 18px; color:#1e2329; letter-spacing:.2px;
+    }
+    .table-scroll{ overflow:auto; max-height: 56vh; border-radius:8px; }
+    table{
+      border-collapse: separate;
+      border-spacing:0;
+      width: max-content;
+      max-width: 100%;
+      font-size: 13.5px;
+    }
+    th, td{
+      border:1px solid var(--border);
+      padding: 8px 12px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    thead th{
+      position: sticky; top: 0;
+      background: var(--th);
+      z-index: 1;
+    }
+    .cell-num{ text-align:right; font-variant-numeric: tabular-nums; }
+
+    /* Pager */
+    .pager{
+      display:flex; justify-content:space-between; align-items:center;
+      margin-top: 18px;
+    }
+    .pager a{ color:#6195cf; text-decoration:none; }
+    .pager a:hover{ text-decoration:underline; }
+    .muted{ color:#9ca3af; }
+
+    /* Dialog for hint/answer */
+    dialog{
+      border:none;
+      border-radius: 12px;
+      padding:0;
+      background: var(--card);
+      color: var(--text);
+      border:1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    dialog::backdrop{ background: rgba(2,6,23,.55); }
+    dialog form{ padding: 14px 16px; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

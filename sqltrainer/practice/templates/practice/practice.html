@@ -1,0 +1,278 @@
+{% extends "practice/base.html" %}
+{% block title %}SQL Practice{% endblock %}
+
+{% block content %}
+
+  <div class="page-header">
+    <h1 class="page-title">SQL Practice</h1>
+    <div class="debug">
+      DB alias <code>{{ debug_db_alias }}</code> • file <code>{{ debug_db_path }}</code>
+    </div>
+  </div>
+
+  {% if question %}
+    <div class="panel" style="margin-bottom:16px;">
+      <h2 style="margin:0 0 6px 0; font-size:18px; font-weight:600;">
+        #{{ question.id }} — {{ question.title }}
+      </h2>
+      <p style="margin:0 0 10px 0; color:#cbd5e1;">{{ question.prompt|linebreaks }}</p>
+
+      {% if question.hint %}
+        <button id="hintBtn" type="button" class="btn" aria-haspopup="dialog" aria-controls="hintDialog">
+          💡 Show hint
+        </button>
+
+        <dialog id="hintDialog" aria-labelledby="hintTitle">
+          <form method="dialog" style="margin:0;">
+            <h3 id="hintTitle" style="margin:0 0 8px 0;">Hint</h3>
+            <div style="max-width: 70vw; max-height: 50vh; overflow:auto;">
+              {{ question.hint|linebreaks }}
+            </div>
+            <div style="text-align:right; margin-top:12px;">
+              <button class="btn btn-primary">Close</button>
+            </div>
+          </form>
+        </dialog>
+
+        <script>
+          (function() {
+            const btn = document.getElementById('hintBtn');
+            const dlg = document.getElementById('hintDialog');
+            if (btn && dlg) {
+              btn.addEventListener('click', () => {
+                if (typeof dlg.showModal === 'function') dlg.showModal();
+                else dlg.setAttribute('open', 'open');
+              });
+              dlg.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                  try { dlg.close(); } catch (_) { dlg.removeAttribute('open'); }
+                }
+              });
+            }
+          })();
+        </script>
+      {% endif %}
+    </div>
+
+    <h3 class="section-title">Tables for this question</h3>
+    {% if dataset_tables %}
+      <div class="tables-grid" id="tablesGrid">
+        {% for tbl in dataset_tables %}
+          <div class="card table-card" data-table-name="{{ tbl.name }}">
+            <h4>{{ tbl.name }}</h4>
+            <div class="table-scroll">
+              <table class="js-autofit">
+                <thead>
+                  <tr>
+                    {% for c in tbl.columns %}<th>{{ c }}</th>{% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for r in tbl.rows %}
+                    <tr>
+                      {% for v in r %}<td>{{ v }}</td>{% endfor %}
+                    </tr>
+                  {% empty %}
+                    <tr><td colspan="99"><em>No rows.</em></td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if tbl.too_many %}
+              <p class="muted" style="margin-top:6px;"><em>Showing only the first 10 rows.</em></p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="margin-bottom:12px;">
+        <em>No tables found. Did you click “Rebuild dataset now” in admin?</em>
+      </div>
+    {% endif %}
+
+    {% url 'practice' as practice_url %}
+    <div class="panel" style="margin-top:16px;">
+      <!-- ✅ Preserves page number -->
+      <form action="{{ practice_url }}?page={{ page_obj.number }}" method="post" style="margin:0;">
+        {% csrf_token %}
+        <label for="user_sql"><strong>Your SQL (SELECT only):</strong></label>
+        <textarea id="user_sql" name="user_sql" placeholder="SELECT …">{{ user_sql }}</textarea>
+        <div style="margin-top: 10px; display:flex; gap:8px;">
+          <button class="btn" type="submit" name="action" value="run">▶ Run</button>
+          <button class="btn btn-primary" type="submit" name="action" value="submit">✅ Submit</button>
+          <!-- ✅ New Answer button -->
+          <button class="btn" type="submit" name="action" value="answer">🧩 Answer</button>
+        </div>
+      </form>
+
+      {% if run_error %}
+        <p class="error" style="margin-top:10px;">{{ run_error }}</p>
+      {% endif %}
+    </div>
+
+    {% if run_result %}
+      <h3 class="section-title">Query Result</h3>
+      <div class="card table-card">
+        <div class="table-scroll">
+          {% with cols=run_result.0 rows=run_result.1 %}
+            <table class="js-autofit">
+              <thead>
+                <tr>
+                  {% for c in cols %}<th>{{ c }}</th>{% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in rows %}
+                  <tr>
+                    {% for v in r %}<td>{{ v }}</td>{% endfor %}
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="99"><em>No rows.</em></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endwith %}
+        </div>
+        {% if too_many %}
+          <p class="muted" style="margin-top:6px;"><em>Showing only the first {{ question.max_rows }} rows.</em></p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if submit_result %}
+      <div class="panel" style="margin-top:12px;">
+        {% if submit_result.correct %}
+          <p style="margin:0;">✅ <strong>Correct</strong></p>
+        {% else %}
+          <p style="margin:0;">❌ <strong>Not correct yet</strong></p>
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer;">Peek expected columns and sample rows</summary>
+            <div class="card table-card" style="margin-top:8px;">
+              <div class="table-scroll">
+                <table class="js-autofit">
+                  <thead>
+                    <tr>
+                      {% for c in submit_result.expected_columns %}<th>{{ c }}</th>{% endfor %}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for r in submit_result.expected_rows_sample %}
+                      <tr>
+                        {% for v in r %}<td>{{ v }}</td>{% endfor %}
+                      </tr>
+                    {% empty %}
+                      <tr><td colspan="99"><em>No rows.</em></td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <!-- ✅ Answer modal: shows result of solution_sql -->
+    {% if answer_preview %}
+      <dialog id="answerDialog" aria-labelledby="answerTitle">
+        <form method="dialog" style="margin:0;">
+          <h3 id="answerTitle" style="margin:0 0 8px 0;">Solution Result</h3>
+          <div class="card table-card" style="max-width:70vw; max-height:60vh; overflow:auto;">
+            <div class="table-scroll">
+              <table class="js-autofit">
+                <thead>
+                  <tr>
+                    {% for c in answer_preview.columns %}<th>{{ c }}</th>{% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for r in answer_preview.rows %}
+                    <tr>
+                      {% for v in r %}<td>{{ v }}</td>{% endfor %}
+                    </tr>
+                  {% empty %}
+                    <tr><td colspan="99"><em>No rows.</em></td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if answer_preview.truncated %}
+              <p class="muted" style="margin-top:6px;"><em>Showing only the first {{ question.max_rows }} rows.</em></p>
+            {% endif %}
+          </div>
+          <div style="text-align:right; margin-top:12px;">
+            <button class="btn btn-primary">Close</button>
+          </div>
+        </form>
+      </dialog>
+
+      <script>
+        (function() {
+          const dlg = document.getElementById('answerDialog');
+          if (dlg) {
+            if (typeof dlg.showModal === 'function') dlg.showModal();
+            else dlg.setAttribute('open', 'open');
+
+            dlg.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') {
+                try { dlg.close(); } catch (_) { dlg.removeAttribute('open'); }
+              }
+            });
+          }
+        })();
+      </script>
+    {% endif %}
+
+    <div class="pager">
+      {% url 'practice' as practice_url %}
+      {% if page_obj.has_previous %}
+        <a href="{{ practice_url }}?page={{ page_obj.previous_page_number }}">← Prev</a>
+      {% else %}
+        <span class="muted">← Prev</span>
+      {% endif %}
+
+      <span class="muted">Question {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
+      {% if page_obj.has_next %}
+        <a href="{{ practice_url }}?page={{ page_obj.next_page_number }}">Next →</a>
+      {% else %}
+        <span class="muted">Next →</span>
+      {% endif %}
+    </div>
+
+    <!-- Lightweight auto-fit: align numeric & allow content-driven width -->
+    <script>
+      (function(){
+        const isNum = v => /^-?\d+(?:\.\d+)?$/.test(String(v).trim());
+        document.querySelectorAll('table.js-autofit').forEach(tbl=>{
+          const head = tbl.tHead && tbl.tHead.rows[0];
+          if(!head) return;
+          const cols = head.cells.length;
+          const numeric = new Array(cols).fill(true);
+
+          // check a few rows to decide numeric alignment
+          const body = tbl.tBodies[0];
+          if(body){
+            const limit = Math.min(30, body.rows.length);
+            for(let r=0;r<limit;r++){
+              const row = body.rows[r];
+              for(let c=0;c<cols;c++){
+                const cell = row.cells[c];
+                if(!cell) continue;
+                if(!isNum(cell.innerText)) numeric[c]=false;
+              }
+            }
+          }
+          // apply numeric class
+          const apply =(row)=>{ for(let c=0;c<cols;c++){ const cell=row.cells[c]; if(!cell) continue; if(numeric[c]) cell.classList.add('cell-num'); } };
+          apply(head);
+          if(body){ for(let r=0;r<body.rows.length;r++) apply(body.rows[r]); }
+        });
+      })();
+    </script>
+
+  {% else %}
+    <div class="panel"><em>No questions yet. Add some in the admin.</em></div>
+  {% endif %}
+
+{% endblock %}
